@@ -1133,7 +1133,8 @@ public class GamePanel extends JPanel implements ActionListener, MouseListener, 
             Graphics2D g = image.createGraphics();
             paintAll(g);
             g.dispose();
-            javax.imageio.ImageIO.write(image, "PNG", new java.io.File("screenshot.png"));
+            java.io.File outFile = new java.io.File(ScoreManager.getUserDataDir(), "screenshot.png");
+            javax.imageio.ImageIO.write(image, "PNG", outFile);
             particles.add(new Particle("SCREENSHOT CAPTURED!", 250, 200, -2.0f, 0.02f, Color.CYAN, 16));
         } catch (Exception ignored) {}
     }

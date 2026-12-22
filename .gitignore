@@ -28,6 +28,12 @@ replay_pid*
 ._*
 Thumbs.db
 
+# Build and packaging outputs
+build/
+dist/
+*.dmg
+*.exe
+
 # IDE settings
 .vscode/
 .idea/

@@ -62,15 +62,17 @@ public class ResourceManager {
     }
 
     private static BufferedImage loadImage(String path) {
+        try (InputStream is = ResourceManager.class.getResourceAsStream("/" + path)) {
+            if (is != null) {
+                return ImageIO.read(is);
+            }
+        } catch (Exception e) {
+            System.err.println("Could not load bundled image: " + path + " - " + e.getMessage());
+        }
         try {
             File file = new File(path);
             if (file.exists() && file.length() > 0) {
                 return ImageIO.read(file);
-            }
-            try (InputStream is = ResourceManager.class.getResourceAsStream("/" + path)) {
-                if (is != null) {
-                    return ImageIO.read(is);
-                }
             }
         } catch (Exception e) {
             System.err.println("Could not load image: " + path + " - " + e.getMessage());

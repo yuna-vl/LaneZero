@@ -1,5 +1,9 @@
+import javax.imageio.ImageIO;
 import javax.swing.*;
+import java.awt.*;
 import java.awt.event.*;
+import java.io.File;
+import java.io.InputStream;
 
 public class Racing extends JFrame {
     private final InputManager inputManager;
@@ -13,6 +17,7 @@ public class Racing extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setResizable(false);
         setLocationRelativeTo(null);
+        setAppIcon();
 
         // Instantiate core managers
         inputManager = new InputManager();
@@ -46,7 +51,34 @@ public class Racing extends JFrame {
         gamePanel.requestFocusInWindow();
     }
 
+    private void setAppIcon() {
+        try {
+            Image icon = null;
+            try (InputStream is = Racing.class.getResourceAsStream("/LaneZero.png")) {
+                if (is != null) {
+                    icon = ImageIO.read(is);
+                }
+            }
+            if (icon == null) {
+                File f = new File("assets/LaneZero.png");
+                if (f.exists()) {
+                    icon = ImageIO.read(f);
+                }
+            }
+            if (icon != null) {
+                setIconImage(icon);
+                if (Taskbar.isTaskbarSupported()) {
+                    Taskbar taskbar = Taskbar.getTaskbar();
+                    if (taskbar.isSupported(Taskbar.Feature.ICON_IMAGE)) {
+                        taskbar.setIconImage(icon);
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+    }
+
     public static void main(String[] args) {
+        System.setProperty("apple.awt.application.name", "LaneZero");
         // Run UI construction on the Event Dispatch Thread (EDT)
         SwingUtilities.invokeLater(Racing::new);
     }

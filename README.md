@@ -155,6 +155,44 @@ java Racing
 
 ---
 
+# 📦 Download & Install (Standalone Desktop App)
+
+Pre-built installers with a bundled Java runtime (no separate Java installation required) are published on **GitHub Releases**:
+
+- **macOS:** Download `LaneZero.dmg`, open it, and drag **LaneZero.app** to **Applications** (or download `LaneZero-macOS-app.zip`). Double-click **LaneZero** to play.
+- **Windows:** Download and run `LaneZero-Setup.exe` to install **LaneZero** with Start Menu and Desktop shortcuts.
+
+### User Data (High Scores & Screenshots)
+High scores (`highscore.txt`) and `F12` screenshots (`screenshot.png`) are saved in your OS user-data directory:
+- **macOS:** `~/Library/Application Support/LaneZero/`
+- **Windows:** `%APPDATA%\LaneZero\`
+- **Linux:** `~/.local/share/LaneZero/`
+
+---
+
+# 🛠 Building & Releasing Installers
+
+### Build Locally (macOS, JDK 17+)
+```bash
+mkdir -p build/classes build/input dist
+javac -d build/classes *.java
+cp arrow.png car_mask.png race1.png race2.png startScreen.png timer.png assets/LaneZero.png build/classes/
+jar --create --file build/input/LaneZero.jar --main-class Racing -C build/classes .
+
+jpackage --type app-image --name LaneZero --app-version 1.0.0 --input build/input --main-jar LaneZero.jar --main-class Racing --icon assets/LaneZero.icns --mac-package-name LaneZero --dest dist
+jpackage --type dmg --name LaneZero --app-version 1.0.0 --app-image dist/LaneZero.app --dest dist
+```
+
+### Automated GitHub Releases
+Push a version tag (or run **Build and Release LaneZero** manually via GitHub Actions `workflow_dispatch`):
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+GitHub Actions builds `LaneZero.dmg`, `LaneZero-macOS-app.zip`, and `LaneZero-Setup.exe` on `macos-latest` and `windows-latest` and publishes them to the GitHub Release.
+
+---
+
 # 📈 Gameplay Progression
 
 - Collect Coins

@@ -31,8 +31,35 @@ public class ScoreManager {
     private float comboMultiplier = 1.0f;
     private int comboCooldown = 0;
 
-    private static final String HIGHSCORE_FILE = "highscore.txt";
+    private static final String HIGHSCORE_FILENAME = "highscore.txt";
     private static final List<ScoreEntry> leaderboard = new ArrayList<>();
+
+    public static File getUserDataDir() {
+        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+        String home = System.getProperty("user.home", ".");
+        File baseDir;
+        if (os.contains("mac")) {
+            baseDir = new File(home, "Library/Application Support/LaneZero");
+        } else if (os.contains("win")) {
+            String appData = System.getenv("APPDATA");
+            baseDir = (appData != null && !appData.isEmpty())
+                ? new File(appData, "LaneZero")
+                : new File(home, "AppData/Roaming/LaneZero");
+        } else {
+            String xdg = System.getenv("XDG_DATA_HOME");
+            baseDir = (xdg != null && !xdg.isEmpty())
+                ? new File(xdg, "LaneZero")
+                : new File(home, ".local/share/LaneZero");
+        }
+        if (!baseDir.exists()) {
+            baseDir.mkdirs();
+        }
+        return baseDir;
+    }
+
+    private static File getHighscoreFile() {
+        return new File(getUserDataDir(), HIGHSCORE_FILENAME);
+    }
 
     static {
         loadLeaderboard();
@@ -119,7 +146,7 @@ public class ScoreManager {
 
     private static void loadLeaderboard() {
         leaderboard.clear();
-        try (BufferedReader br = new BufferedReader(new FileReader(HIGHSCORE_FILE))) {
+        try (BufferedReader br = new BufferedReader(new FileReader(getHighscoreFile()))) {
             String line;
             while ((line = br.readLine()) != null) {
                 String[] tokens = line.split(",");
@@ -145,7 +172,7 @@ public class ScoreManager {
     }
 
     private static void saveLeaderboard() {
-        try (PrintWriter pw = new PrintWriter(new FileWriter(HIGHSCORE_FILE))) {
+        try (PrintWriter pw = new PrintWriter(new FileWriter(getHighscoreFile()))) {
             for (ScoreEntry s : leaderboard) {
                 pw.println(s.score + "," + s.distance + "," + s.coins + "," + s.timeStr + "," + s.dateStr);
             }

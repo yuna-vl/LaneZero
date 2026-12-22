@@ -1,0 +1,172 @@
+name: Build and Release LaneZero
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Determine app version
+        id: version
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VER="${TAG#v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Compile and package LaneZero (.app and .dmg)
+        run: |
+          mkdir -p build/classes build/input dist
+          javac -d build/classes *.java
+          cp arrow.png car_mask.png race1.png race2.png startScreen.png timer.png assets/LaneZero.png build/classes/
+          jar --create --file build/input/LaneZero.jar --main-class Racing -C build/classes .
+
+          jpackage \
+            --type app-image \
+            --name LaneZero \
+            --app-version "${{ steps.version.outputs.ver }}" \
+            --input build/input \
+            --main-jar LaneZero.jar \
+            --main-class Racing \
+            --icon assets/LaneZero.icns \
+            --mac-package-name LaneZero \
+            --dest dist
+
+          jpackage \
+            --type dmg \
+            --name LaneZero \
+            --app-version "${{ steps.version.outputs.ver }}" \
+            --app-image dist/LaneZero.app \
+            --dest dist
+
+          mv "dist/LaneZero-${{ steps.version.outputs.ver }}.dmg" dist/LaneZero.dmg
+          (cd dist && zip -r -y LaneZero-macOS-app.zip LaneZero.app)
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-installer
+          path: |
+            dist/LaneZero.dmg
+            dist/LaneZero-macOS-app.zip
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Ensure WiX Toolset is available
+        shell: pwsh
+        run: |
+          if (-not (Get-Command light.exe -ErrorAction SilentlyContinue) -and -not (Get-Command wix.exe -ErrorAction SilentlyContinue)) {
+            if (Test-Path "C:\Program Files (x86)\WiX Toolset v3.11\bin") {
+              "C:\Program Files (x86)\WiX Toolset v3.11\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+            } else {
+              choco install wixtoolset -y
+              "C:\Program Files (x86)\WiX Toolset v3.11\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+            }
+          }
+
+      - name: Determine app version
+        id: version
+        shell: pwsh
+        run: |
+          $tag = "${{ github.event.inputs.tag }}"
+          if ([string]::IsNullOrEmpty($tag)) { $tag = "${{ github.ref_name }}" }
+          $ver = $tag.TrimStart('v')
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "ver=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Compile and package LaneZero (LaneZero-Setup.exe)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build/classes, build/input, dist | Out-Null
+          javac -d build/classes *.java
+          Copy-Item arrow.png, car_mask.png, race1.png, race2.png, startScreen.png, timer.png, assets/LaneZero.png build/classes/
+          jar --create --file build/input/LaneZero.jar --main-class Racing -C build/classes .
+
+          jpackage `
+            --type exe `
+            --name LaneZero `
+            --app-version "${{ steps.version.outputs.ver }}" `
+            --input build/input `
+            --main-jar LaneZero.jar `
+            --main-class Racing `
+            --icon assets/LaneZero.ico `
+            --win-dir-chooser `
+            --win-menu `
+            --win-shortcut `
+            --dest dist
+
+          Move-Item "dist/LaneZero-${{ steps.version.outputs.ver }}.exe" "dist/LaneZero-Setup.exe"
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: dist/LaneZero-Setup.exe
+
+  release:
+    needs: [build-macos, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Determine release tag
+        id: release_tag
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.release_tag.outputs.tag }}"
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              artifacts/macos-installer/LaneZero.dmg \
+              artifacts/macos-installer/LaneZero-macOS-app.zip \
+              artifacts/windows-installer/LaneZero-Setup.exe \
+              --clobber \
+              --repo "${{ github.repository }}"
+          else
+            gh release create "$TAG" \
+              artifacts/macos-installer/LaneZero.dmg \
+              artifacts/macos-installer/LaneZero-macOS-app.zip \
+              artifacts/windows-installer/LaneZero-Setup.exe \
+              --title "LaneZero $TAG" \
+              --notes "Standalone desktop installers for macOS (LaneZero.dmg, LaneZero.app) and Windows (LaneZero-Setup.exe) with bundled Java runtime." \
+              --repo "${{ github.repository }}"
+          fi
