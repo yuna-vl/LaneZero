@@ -76,6 +76,14 @@ public class ScoreManager {
         coinsCollected += count;
     }
 
+    public void reset() {
+        score = 0;
+        distance = 0.0f;
+        coinsCollected = 0;
+        comboMultiplier = 1.0f;
+        comboCooldown = 0;
+    }
+
     public int getScore() { return score; }
     public float getDistance() { return distance; }
     public int getCoinsCollected() { return coinsCollected; }

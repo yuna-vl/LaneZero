@@ -163,8 +163,7 @@ public class GamePanel extends JPanel implements ActionListener, MouseListener, 
         roadSpeed = 5.0f;
         trafficSpeedBase = 2.0f;
 
-        scoreManager.addScore(-scoreManager.getScore()); // Reset score
-        scoreManager.addCoins(-scoreManager.getCoinsCollected()); // Reset collected coins
+        scoreManager.reset();
 
         state = GameState.COUNTDOWN;
         countdownVal = 3;
