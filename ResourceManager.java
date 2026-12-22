@@ -1,6 +1,7 @@
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.InputStream;
 import javax.imageio.ImageIO;
 
 public class ResourceManager {
@@ -65,6 +66,11 @@ public class ResourceManager {
             File file = new File(path);
             if (file.exists() && file.length() > 0) {
                 return ImageIO.read(file);
+            }
+            try (InputStream is = ResourceManager.class.getResourceAsStream("/" + path)) {
+                if (is != null) {
+                    return ImageIO.read(is);
+                }
             }
         } catch (Exception e) {
             System.err.println("Could not load image: " + path + " - " + e.getMessage());
