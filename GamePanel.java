@@ -1121,16 +1121,26 @@ public class GamePanel extends JPanel implements ActionListener, MouseListener, 
 
     // Handles keyboard character entry during game-over leaderboard typing
     public void handleTyping(KeyEvent e) {
-        if (state == GameState.GAME_OVER) {
-            typingActive = true;
+    if (state == GameState.GAME_OVER) {
+        typingActive = true;
+
+        if (e.getID() == KeyEvent.KEY_TYPED) {
             char c = e.getKeyChar();
-            if (Character.isLetterOrDigit(c) && playerNameInput.length() < 12) {
+
+            if (Character.isLetterOrDigit(c)
+                    && playerNameInput.length() < 12) {
                 playerNameInput += c;
-            } else if (e.getKeyCode() == KeyEvent.VK_BACK_SPACE && playerNameInput.length() > 0) {
-                playerNameInput = playerNameInput.substring(0, playerNameInput.length() - 1);
+            }
+        } 
+        else if (e.getID() == KeyEvent.KEY_PRESSED) {
+            if (e.getKeyCode() == KeyEvent.VK_BACK_SPACE
+                    && playerNameInput.length() > 0) {
+                playerNameInput = playerNameInput.substring(
+                        0, playerNameInput.length() - 1);
             }
         }
     }
+}
 
     private void triggerScreenshot() {
         try {
