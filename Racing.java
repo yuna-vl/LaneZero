@@ -1,3 +1,4 @@
+
 import javax.imageio.ImageIO;
 import javax.swing.*;
 import java.awt.*;
@@ -11,9 +12,9 @@ public class Racing extends JFrame {
 
     public Racing() {
         super("LaneZero");
-        
+
         // Setup Window size and properties
-        setSize(756, 539); // Adjusted slightly to yield exactly 740x500 client drawing size
+        setSize(756, 539);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setResizable(false);
         setLocationRelativeTo(null);
@@ -36,16 +37,20 @@ public class Racing extends JFrame {
             public void keyTyped(KeyEvent e) {
                 gamePanel.handleTyping(e);
             }
+
             @Override
             public void keyPressed(KeyEvent e) {
-                gamePanel.handleTyping(e);
+                if (e.getKeyCode() == KeyEvent.VK_BACK_SPACE) {
+                    gamePanel.handleTyping(e);
+                }
             }
         };
+
         addKeyListener(typingAdapter);
         gamePanel.addKeyListener(typingAdapter);
 
         setVisible(true);
-        
+
         // Ensure focus
         gamePanel.requestFocus();
         gamePanel.requestFocusInWindow();
@@ -59,12 +64,14 @@ public class Racing extends JFrame {
                     icon = ImageIO.read(is);
                 }
             }
+
             if (icon == null) {
                 File f = new File("assets/LaneZero.png");
                 if (f.exists()) {
                     icon = ImageIO.read(f);
                 }
             }
+
             if (icon != null) {
                 setIconImage(icon);
                 if (Taskbar.isTaskbarSupported()) {
