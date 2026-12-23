@@ -31,7 +31,6 @@ public class ScoreManager {
     private float comboMultiplier = 1.0f;
     private int comboCooldown = 0;
 
-    private static final String HIGHSCORE_FILENAME = "highscore.txt";
     private static final List<ScoreEntry> leaderboard = new ArrayList<>();
 
     public static File getUserDataDir() {
@@ -57,8 +56,8 @@ public class ScoreManager {
         return baseDir;
     }
 
-    private static File getHighscoreFile() {
-        return new File(getUserDataDir(), HIGHSCORE_FILENAME);
+    private static File getUserDataDir_Unused() {
+        return getUserDataDir();
     }
 
     static {
@@ -141,50 +140,12 @@ public class ScoreManager {
             leaderboard.subList(10, leaderboard.size()).clear();
         }
 
-        saveLeaderboard();
+        DatabaseManager.insertScore(score, distance, coins, timeStr, dateStr);
     }
 
     private static void loadLeaderboard() {
         leaderboard.clear();
-        try (BufferedReader br = new BufferedReader(new FileReader(getHighscoreFile()))) {
-            String line;
-            while ((line = br.readLine()) != null) {
-                String[] tokens = line.split(",");
-                if (tokens.length >= 5) {
-                    try {
-                        int s = Integer.parseInt(tokens[0]);
-                        float d = Float.parseFloat(tokens[1]);
-                        int c = Integer.parseInt(tokens[2]);
-                        String t = tokens[3];
-                        String dt = tokens[4];
-                        leaderboard.add(new ScoreEntry(s, d, c, t, dt));
-                    } catch (NumberFormatException ignored) {}
-                }
-            }
-            Collections.sort(leaderboard);
-        } catch (FileNotFoundException e) {
-            // File does not exist yet; populate with default arcade placeholders
-            populateDefaults();
-            saveLeaderboard();
-        } catch (IOException e) {
-            System.err.println("Error loading highscores: " + e.getMessage());
-        }
-    }
-
-    private static void saveLeaderboard() {
-        try (PrintWriter pw = new PrintWriter(new FileWriter(getHighscoreFile()))) {
-            for (ScoreEntry s : leaderboard) {
-                pw.println(s.score + "," + s.distance + "," + s.coins + "," + s.timeStr + "," + s.dateStr);
-            }
-        } catch (IOException e) {
-            System.err.println("Error saving highscores: " + e.getMessage());
-        }
-    }
-
-    private static void populateDefaults() {
-        leaderboard.add(new ScoreEntry(10000, 500.0f, 150, "03:45", "2026-01-01 12:00"));
-        leaderboard.add(new ScoreEntry(5000, 250.0f, 75, "02:10", "2026-01-01 12:00"));
-        leaderboard.add(new ScoreEntry(2000, 100.0f, 30, "01:05", "2026-01-01 12:00"));
+        leaderboard.addAll(DatabaseManager.loadLeaderboard());
         Collections.sort(leaderboard);
     }
 }

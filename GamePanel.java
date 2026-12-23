@@ -74,6 +74,9 @@ public class GamePanel extends JPanel implements ActionListener, MouseListener, 
     public GamePanel(InputManager input) {
         this.inputManager = input;
         this.player = new Player(350, 400);
+        DatabaseManager.initDatabase();
+        DatabaseManager.loadPlayerProfile(this.player);
+        this.activeCarSkin = this.player.getCarSkin();
         this.road = new Road();
         this.scoreManager = new ScoreManager();
         this.hud = new HUD();
@@ -150,6 +153,7 @@ public class GamePanel extends JPanel implements ActionListener, MouseListener, 
         player.activateMagnet(0);
         player.activateDoubleScore(0);
         player.activateSlowMo(0);
+        player.resetArmorSaves();
 
         enemies.clear();
         powerups.clear();
@@ -431,7 +435,7 @@ public class GamePanel extends JPanel implements ActionListener, MouseListener, 
             }
 
             if (!laneBlocked) {
-                enemies.add(new EnemyCar(type, lane, -100, trafficSpeedBase));
+                enemies.add(createEnemyCar(type, lane, -100, trafficSpeedBase));
             }
         }
 
@@ -467,6 +471,17 @@ public class GamePanel extends JPanel implements ActionListener, MouseListener, 
         }
     }
 
+    private EnemyCar createEnemyCar(int type, int lane, float startY, float roadSpeed) {
+        switch (type) {
+            case 0: return new SportsCar(lane, startY, roadSpeed);
+            case 1: return new TaxiCar(lane, startY, roadSpeed);
+            case 2: return new TruckCar(lane, startY, roadSpeed);
+            case 3: return new Ambulance(lane, startY, roadSpeed);
+            case 4: return new PoliceCar(lane, startY, roadSpeed);
+            default: return new SedanCar(lane, startY, roadSpeed);
+        }
+    }
+
     private void checkCollisions(int armorLevel) {
         Rectangle pRect = player.getBounds();
 
@@ -484,6 +499,13 @@ public class GamePanel extends JPanel implements ActionListener, MouseListener, 
                     scoreManager.addScore(200);
                     particles.add(new Particle("SHIELD COLLISION! +200", player.getX() - 30, player.getY() - 40, -2.0f, 0.02f, Color.CYAN, 14));
                     SoundManager.playCrash();
+                } else if (player.useArmorSave()) {
+                    // Armor upgrade absorbs one crash and removes the hit car
+                    enemyIt.remove();
+                    triggerExplosionSparks(enemy.getX() + 18, enemy.getY() + 28, Color.ORANGE);
+                    screenShakeIntensity = 8.0f;
+                    SoundManager.playCrash();
+                    particles.add(new Particle("ARMOR SAVED! (" + player.getArmorSavesLeft() + " LEFT)", player.getX() - 35, player.getY() - 40, -2.0f, 0.02f, Color.ORANGE, 14));
                 } else {
                     // Critical Crash!
                     triggerCrashGameOver();
@@ -590,8 +612,9 @@ public class GamePanel extends JPanel implements ActionListener, MouseListener, 
         // Store persistent score immediately
         ScoreManager.submitScore(scoreManager.getScore(), scoreManager.getDistance(), scoreManager.getCoinsCollected(), playTimeFrames / 60);
 
-        // Retrieve earned coins and save to player state
+        // Retrieve earned coins and save to player state and database
         player.addCoins(scoreManager.getCoinsCollected());
+        DatabaseManager.savePlayerProfile(player);
     }
 
     // Paint core routine
@@ -665,33 +688,12 @@ public class GamePanel extends JPanel implements ActionListener, MouseListener, 
     }
 
     private void drawPlayerCar(Graphics2D g) {
-        g.translate(player.getX() + 18, player.getY() + 28);
-        g.rotate(Math.toRadians(player.getTilt()));
-
-        BufferedImage skin = ResourceManager.getPlayerCar();
-        if (skin != null) {
-            g.drawImage(skin, -18, -28, null);
-        }
-
-        // Renders Shield bubble if active
-        if (player.hasShield()) {
-            g.setColor(new Color(0, 255, 255, 80));
-            g.fillOval(-25, -35, 50, 70);
-            g.setColor(Color.CYAN);
-            g.setStroke(new BasicStroke(2));
-            g.drawOval(-25, -35, 50, 70);
-        }
-
-        g.rotate(-Math.toRadians(player.getTilt()));
-        g.translate(-(player.getX() + 18), -(player.getY() + 28));
+        player.draw(g);
     }
 
     private void drawEnemies(Graphics2D g) {
         for (EnemyCar enemy : enemies) {
-            BufferedImage img = ResourceManager.getEnemyCar(enemy.getType());
-            if (img != null) {
-                g.drawImage(img, (int) enemy.getX(), (int) enemy.getY(), null);
-            }
+            enemy.draw(g);
         }
     }
 
@@ -961,8 +963,8 @@ public class GamePanel extends JPanel implements ActionListener, MouseListener, 
             g.setStroke(new BasicStroke(activeCarSkin == i ? 2 : 1));
             g.drawRoundRect(cx, cy, cardWidth, cardHeight, 10, 10);
 
-            // Draw car preview using procedural render helper
-            BufferedImage skin = ResourceManager.getEnemyCar(i == 0 ? 5 : (i == 1 ? 1 : 0));
+            // Draw car preview using matching player skin
+            BufferedImage skin = ResourceManager.getPlayerCar(i);
             if (skin != null) {
                 g.drawImage(skin, cx + (cardWidth - skin.getWidth()) / 2, cy + 30, null);
             }
@@ -1084,6 +1086,7 @@ public class GamePanel extends JPanel implements ActionListener, MouseListener, 
                         if (upgradeIndex == 0) player.upgradeEngine(price);
                         else if (upgradeIndex == 1) player.upgradeHandling(price);
                         else if (upgradeIndex == 2) player.upgradeArmor(price);
+                        DatabaseManager.savePlayerProfile(player);
                     }
                 }
                 break;
@@ -1092,6 +1095,8 @@ public class GamePanel extends JPanel implements ActionListener, MouseListener, 
                     state = GameState.MENU;
                 } else if (hoveredButtonIndex >= 0 && hoveredButtonIndex < 3) {
                     activeCarSkin = hoveredButtonIndex;
+                    player.setCarSkin(activeCarSkin);
+                    DatabaseManager.savePlayerProfile(player);
                 }
                 break;
             default:

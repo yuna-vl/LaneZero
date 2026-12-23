@@ -1,13 +1,10 @@
-import java.awt.Rectangle;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
 
-public class Player {
-    private float x;
-    private float y;
-    private final int width = 36;
-    private final int height = 57;
-
+public class Player extends Car {
     // Movement speeds
-    private float speed = 0.0f;
     private float maxSpeed = 8.0f;
     private float acceleration = 0.15f;
     private float deceleration = 0.1f;
@@ -17,9 +14,11 @@ public class Player {
     private int engineLevel = 1;
     private int handlingLevel = 1;
     private int armorLevel = 1;
+    private int armorSavesLeft = 0;
 
     // Visual attributes
     private double tilt = 0.0; // steering angle (degrees)
+    private int carSkin = 0; // 0: Red, 1: Yellow, 2: Blue
     
     // Stats & Coins
     private int coins = 0;
@@ -34,8 +33,7 @@ public class Player {
     private int slowMoFrames = 0;
 
     public Player(float startX, float startY) {
-        this.x = startX;
-        this.y = startY;
+        super(startX, startY, 36, 57);
         applyUpgrades();
     }
 
@@ -64,14 +62,14 @@ public class Player {
 
         if (isCountdown) {
             // Decelerate or keep static during countdown
-            speed = Math.max(0.0f, speed - deceleration);
+            setSpeed(Math.max(0.0f, getSpeed() - deceleration));
             tilt = tilt * 0.9;
             return;
         }
 
         // Handle fuel
         if (fuel > 0) {
-            fuel -= 0.015f * (speed / maxSpeed);
+            fuel -= 0.015f * (getSpeed() / maxSpeed);
         } else {
             fuel = 0;
             currentMax = maxSpeed * 0.2f; // Barely moving on empty tank
@@ -80,12 +78,12 @@ public class Player {
         // Steer left/right
         boolean steering = false;
         if (input.isLeftPressed()) {
-            x = Math.max(185, x - steerSpeed);
+            setX(Math.max(185, getX() - steerSpeed));
             tilt = Math.max(-12.0, tilt - 2.0);
             steering = true;
         }
         if (input.isRightPressed()) {
-            x = Math.min(520, x + steerSpeed);
+            setX(Math.min(520, getX() + steerSpeed));
             tilt = Math.min(12.0, tilt + 2.0);
             steering = true;
         }
@@ -98,8 +96,8 @@ public class Player {
             // If they are near center of lanes, slide them in slightly
             int[] lanes = {200, 300, 400, 500};
             for (int lane : lanes) {
-                if (Math.abs(x - lane) < 15) {
-                    x += (lane - x) * 0.1f;
+                if (Math.abs(getX() - lane) < 15) {
+                    setX(getX() + (lane - getX()) * 0.1f);
                     break;
                 }
             }
@@ -107,11 +105,12 @@ public class Player {
 
         // Speed increase/decrease
         if (input.isUpPressed()) {
-            speed = Math.min(currentMax, speed + acceleration);
+            setSpeed(Math.min(currentMax, getSpeed() + acceleration));
         } else if (input.isDownPressed()) {
-            speed = Math.max(-1.5f, speed - (deceleration * 2.0f)); // reverse/brake
+            setSpeed(Math.max(-1.5f, getSpeed() - (deceleration * 2.0f))); // reverse/brake
         } else {
-            speed = speed > 0 ? Math.max(0.0f, speed - deceleration) : Math.min(0.0f, speed + deceleration);
+            float s = getSpeed();
+            setSpeed(s > 0 ? Math.max(0.0f, s - deceleration) : Math.min(0.0f, s + deceleration));
         }
 
         // Handle Nitro
@@ -134,8 +133,27 @@ public class Player {
         }
     }
 
-    public Rectangle getBounds() {
-        return new Rectangle((int) x, (int) y, width, height);
+    @Override
+    public void draw(Graphics2D g) {
+        g.translate(getX() + 18, getY() + 28);
+        g.rotate(Math.toRadians(tilt));
+
+        BufferedImage skin = ResourceManager.getPlayerCar(carSkin);
+        if (skin != null) {
+            g.drawImage(skin, -18, -28, null);
+        }
+
+        // Renders Shield bubble if active
+        if (hasShield()) {
+            g.setColor(new Color(0, 255, 255, 80));
+            g.fillOval(-25, -35, 50, 70);
+            g.setColor(Color.CYAN);
+            g.setStroke(new BasicStroke(2));
+            g.drawOval(-25, -35, 50, 70);
+        }
+
+        g.rotate(-Math.toRadians(tilt));
+        g.translate(-(getX() + 18), -(getY() + 28));
     }
 
     // Upgrades GUI helpers
@@ -167,16 +185,10 @@ public class Player {
     }
 
     // Getters and Setters
-    public float getX() { return x; }
-    public void setX(float x) { this.x = x; }
-    public float getY() { return y; }
-    public void setY(float y) { this.y = y; }
-    public int getWidth() { return width; }
-    public int getHeight() { return height; }
-    public float getSpeed() { return speed; }
-    public void setSpeed(float speed) { this.speed = speed; }
     public float getMaxSpeed() { return maxSpeed; }
     public double getTilt() { return tilt; }
+    public int getCarSkin() { return carSkin; }
+    public void setCarSkin(int carSkin) { this.carSkin = carSkin; }
     public int getCoins() { return coins; }
     public void addCoins(int amt) { this.coins += amt; }
     public void setCoins(int coins) { this.coins = coins; }
@@ -192,6 +204,22 @@ public class Player {
     public void setEngineLevel(int l) { this.engineLevel = l; applyUpgrades(); }
     public void setHandlingLevel(int l) { this.handlingLevel = l; applyUpgrades(); }
     public void setArmorLevel(int l) { this.armorLevel = l; }
+
+    public void resetArmorSaves() {
+        this.armorSavesLeft = Math.max(0, armorLevel - 1);
+    }
+
+    public int getArmorSavesLeft() {
+        return armorSavesLeft;
+    }
+
+    public boolean useArmorSave() {
+        if (armorSavesLeft > 0) {
+            armorSavesLeft--;
+            return true;
+        }
+        return false;
+    }
 
     public boolean hasShield() { return shieldFrames > 0; }
     public void activateShield(int duration) { this.shieldFrames = duration; }

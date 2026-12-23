@@ -7,7 +7,8 @@ import javax.imageio.ImageIO;
 public class ResourceManager {
     private static BufferedImage playerCar;
     private static BufferedImage[] enemyCars = new BufferedImage[6];
-    private static BufferedImage[] powerups = new BufferedImage[6]; // Nitro, Shield, Magnet, SlowMo, DoubleScore, Repair
+    private static BufferedImage[] powerups = new BufferedImage[6]; // Nitro, Shield, Magnet, SlowMo, DoubleScore,
+                                                                    // Repair
     private static BufferedImage coin;
     private static BufferedImage[] obstacles = new BufferedImage[3]; // Oil Spill, Pothole, Speed Breaker
     private static BufferedImage roadBack1;
@@ -30,17 +31,22 @@ public class ResourceManager {
         // Try to load road background frames
         roadBack1 = loadImage("race1.png");
         roadBack2 = loadImage("race2.png");
-        if (roadBack1 == null) roadBack1 = createProceduralRoad(false);
-        if (roadBack2 == null) roadBack2 = createProceduralRoad(true);
+        if (roadBack1 == null)
+            roadBack1 = createProceduralRoad(false);
+        if (roadBack2 == null)
+            roadBack2 = createProceduralRoad(true);
 
         startScreen = loadImage("startScreen.png");
-        if (startScreen == null) startScreen = createProceduralStartScreen();
+        if (startScreen == null)
+            startScreen = createProceduralStartScreen();
 
         arrow = loadImage("arrow.png");
-        if (arrow == null) arrow = createProceduralArrow();
+        if (arrow == null)
+            arrow = createProceduralArrow();
 
         timerIcon = loadImage("timer.png");
-        if (timerIcon == null) timerIcon = createProceduralTimerIcon();
+        if (timerIcon == null)
+            timerIcon = createProceduralTimerIcon();
 
         // Load or create enemies
         for (int i = 0; i < enemyCars.length; i++) {
@@ -80,15 +86,47 @@ public class ResourceManager {
         return null;
     }
 
-    public static BufferedImage getPlayerCar() { return playerCar; }
-    public static BufferedImage getEnemyCar(int type) { return enemyCars[Math.abs(type) % enemyCars.length]; }
-    public static BufferedImage getPowerUp(int type) { return powerups[Math.abs(type) % powerups.length]; }
-    public static BufferedImage getCoin() { return coin; }
-    public static BufferedImage getObstacle(int type) { return obstacles[Math.abs(type) % obstacles.length]; }
-    public static BufferedImage getRoadBackground(boolean alt) { return alt ? roadBack2 : roadBack1; }
-    public static BufferedImage getStartScreen() { return startScreen; }
-    public static BufferedImage getArrow() { return arrow; }
-    public static BufferedImage getTimerIcon() { return timerIcon; }
+    public static BufferedImage getPlayerCar() {
+        return playerCar;
+    }
+
+    public static BufferedImage getPlayerCar(int skin) {
+        if (skin == 1) return enemyCars[1]; // Yellow
+        if (skin == 2) return enemyCars[0]; // Blue
+        return playerCar; // Red (default)
+    }
+
+    public static BufferedImage getEnemyCar(int type) {
+        return enemyCars[Math.abs(type) % enemyCars.length];
+    }
+
+    public static BufferedImage getPowerUp(int type) {
+        return powerups[Math.abs(type) % powerups.length];
+    }
+
+    public static BufferedImage getCoin() {
+        return coin;
+    }
+
+    public static BufferedImage getObstacle(int type) {
+        return obstacles[Math.abs(type) % obstacles.length];
+    }
+
+    public static BufferedImage getRoadBackground(boolean alt) {
+        return alt ? roadBack2 : roadBack1;
+    }
+
+    public static BufferedImage getStartScreen() {
+        return startScreen;
+    }
+
+    public static BufferedImage getArrow() {
+        return arrow;
+    }
+
+    public static BufferedImage getTimerIcon() {
+        return timerIcon;
+    }
 
     // ==========================================
     // PROCEDURAL SPRITE GENERATION (GRAPHICS2D)
@@ -117,7 +155,7 @@ public class ResourceManager {
         g.setColor(new Color(30, 30, 30));
         g.fillRoundRect(6, 15, 24, 18, 5, 5);
         g.setColor(new Color(100, 200, 255, 120)); // reflection
-        g.fillPolygon(new int[]{7, 18, 7}, new int[]{17, 17, 30}, 3);
+        g.fillPolygon(new int[] { 7, 18, 7 }, new int[] { 17, 17, 30 }, 3);
 
         // Racing Stripes
         g.setColor(Color.WHITE);
@@ -254,12 +292,24 @@ public class ResourceManager {
 
         Color color = Color.WHITE;
         switch (type) {
-            case 0: color = Color.RED; break;       // Nitro
-            case 1: color = Color.CYAN; break;      // Shield
-            case 2: color = Color.MAGENTA; break;   // Magnet
-            case 3: color = Color.BLUE; break;      // Slowmo
-            case 4: color = Color.ORANGE; break;    // Double
-            case 5: color = Color.GREEN; break;     // Repair
+            case 0:
+                color = Color.RED;
+                break; // Nitro
+            case 1:
+                color = Color.CYAN;
+                break; // Shield
+            case 2:
+                color = Color.MAGENTA;
+                break; // Magnet
+            case 3:
+                color = Color.BLUE;
+                break; // Slowmo
+            case 4:
+                color = Color.ORANGE;
+                break; // Double
+            case 5:
+                color = Color.GREEN;
+                break; // Repair
         }
 
         // Draw glowing background circle
@@ -271,7 +321,7 @@ public class ResourceManager {
 
         g.setColor(Color.WHITE);
         if (type == 0) { // Nitro: Fire flame
-            g.fillPolygon(new int[]{16, 12, 14, 16, 18, 20}, new int[]{8, 18, 24, 22, 24, 18}, 6);
+            g.fillPolygon(new int[] { 16, 12, 14, 16, 18, 20 }, new int[] { 8, 18, 24, 22, 24, 18 }, 6);
         } else if (type == 1) { // Shield: Cross/bubble
             g.setStroke(new BasicStroke(3));
             g.drawArc(10, 10, 12, 12, 0, 360);
@@ -283,7 +333,7 @@ public class ResourceManager {
             g.drawLine(10, 16, 10, 22);
             g.drawLine(22, 16, 22, 22);
         } else if (type == 3) { // Slowmo: Hourglass
-            g.fillPolygon(new int[]{10, 22, 10, 22}, new int[]{9, 9, 23, 23}, 4);
+            g.fillPolygon(new int[] { 10, 22, 10, 22 }, new int[] { 9, 9, 23, 23 }, 4);
             g.fillRect(10, 8, 12, 2);
             g.fillRect(10, 22, 12, 2);
         } else if (type == 4) { // Double: '2X'
@@ -305,7 +355,8 @@ public class ResourceManager {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
         // Gold coin
-        g.setPaint(new RadialGradientPaint(12, 12, 10, new float[]{0.0f, 1.0f}, new Color[]{new Color(255, 230, 100), new Color(204, 153, 0)}));
+        g.setPaint(new RadialGradientPaint(12, 12, 10, new float[] { 0.0f, 1.0f },
+                new Color[] { new Color(255, 230, 100), new Color(204, 153, 0) }));
         g.fillOval(2, 2, 20, 20);
 
         g.setColor(new Color(255, 255, 255, 200));
